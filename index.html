@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Lodge Meter</title>
+<style>
+  :root {
+    --navy: #26395f;
+    --navy-2: #1d2d4c;
+    --gold: #c9a96e;
+    --gold-ink: #8a6a2e;
+    --bg: #f2f2f4;
+    --card: #ffffff;
+    --card-grad: linear-gradient(160deg, #d9dce3 0%, #f3f3f5 55%, #f7f7f8 100%);
+    --ink: #111418;
+    --ink-2: #4a4f59;
+    --ink-3: #8a8f99;
+    --ok: #34c759;
+    --bad: #ff3b30;
+    --wait: #c7cad1;
+    --day: #b07d22;
+    --night: #3f63b5;
+    --radius: 26px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { padding-bottom: 120px; min-height: 100vh; }
+
+  /* header */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--navy);
+    padding: 14px 20px 26px; display: flex; align-items: center; justify-content: space-between; }
+  .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -28px; height: 28px;
+    background: linear-gradient(var(--navy), rgba(38,57,95,0)); pointer-events: none; }
+  .brand { font-weight: 800; letter-spacing: .14em; font-size: 19px; color: #fff; }
+  .brand b { color: var(--gold); font-weight: 800; }
+  .top svg { width: 34px; height: 34px; }
+  .top .who { color: var(--gold); font-size: 13px; font-weight: 600; text-align: right; min-width: 34px; }
+
+  main { padding: 26px 16px 0; }
+  .hello { margin: 4px 6px 16px; }
+  .hello h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+  .hello p { margin: 2px 0 0; color: var(--gold-ink); font-weight: 600; }
+
+  /* cards like the car cards */
+  .card { position: relative; background: var(--card-grad); border-radius: var(--radius);
+    border: 3px solid var(--wait); padding: 22px 22px 20px; margin-bottom: 16px; overflow: hidden; min-height: 190px; }
+  .card.ok { border-color: var(--ok); }
+  .card.bad { border-color: var(--bad); }
+  .card h2 { margin: 0; font-size: 34px; letter-spacing: -.03em; line-height: 1.05; }
+  .card .sub { color: var(--gold-ink); font-weight: 600; font-size: 17px; margin-top: 4px; }
+  .card .info { margin-top: 14px; font-size: 16px; color: var(--ink); line-height: 1.45; position: relative; z-index: 1; max-width: 62%; }
+  .card .info .big { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .card .info .muted { color: var(--ink-2); }
+  .card .art { position: absolute; right: 16px; bottom: 16px; width: 38%; max-width: 150px; opacity: .95; }
+  .card .row { display: flex; gap: 10px; margin-top: 18px; position: relative; z-index: 1; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; margin-top: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .btn { appearance: none; border: 0; border-radius: 14px; padding: 13px 22px; font-size: 17px; font-weight: 600;
+    background: var(--navy); color: var(--gold); cursor: pointer; font-family: inherit; }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: transparent; color: var(--navy); border: 2px solid var(--navy); }
+  .btn.wide { width: 100%; }
+  .btn[disabled] { opacity: .5; }
+
+  /* small stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
+  .tile { background: var(--card); border-radius: 18px; padding: 12px 12px 10px; }
+  .tile .k { font-size: 12px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .v { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; }
+  .tile .u { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+
+  .section-title { margin: 22px 6px 10px; font-size: 20px; font-weight: 700; }
+  .panel { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+
+  /* reading view */
+  .cam { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 18px; }
+  .cam-btn { width: 150px; height: 150px; border-radius: 50%; background: var(--navy); border: 0; display: grid; place-items: center;
+    box-shadow: 0 10px 30px rgba(38,57,95,.35); cursor: pointer; }
+  .cam-btn svg { width: 64px; height: 64px; }
+  .cam h3 { margin: 22px 0 6px; font-size: 22px; }
+  .tips { color: var(--ink-2); font-size: 15px; line-height: 1.5; margin: 0; padding: 0; list-style: none; }
+  .preview { width: 100%; border-radius: 18px; display: block; max-height: 240px; object-fit: cover; }
+  .reading-input { width: 100%; font-size: 40px; font-weight: 700; letter-spacing: .04em; text-align: center; border: 2px solid #d5d8de;
+    border-radius: 16px; padding: 10px; font-family: inherit; color: var(--ink); background: #fafafa; margin: 8px 0 4px; }
+  .reading-input:focus { outline: none; border-color: var(--navy); }
+  .note { font-size: 14px; color: var(--ink-2); margin: 6px 2px; line-height: 1.4; }
+  .note.warn { color: #b3261e; font-weight: 600; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #eceef2; border-radius: 14px; padding: 4px; margin: 14px 0; }
+  .seg button { border: 0; background: transparent; padding: 10px 4px; border-radius: 11px; font-size: 15px; font-weight: 600; color: var(--ink-2); font-family: inherit; }
+  .seg button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .label { font-size: 13px; color: var(--ink-3); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 14px 2px 0; }
+  .spinner { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #e1e4ea; border-top-color: var(--navy); animation: spin 1s linear infinite; margin: 18px auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; }
+  .success-mark { width: 84px; height: 84px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; margin: 10px auto 14px; }
+
+  /* chart */
+  .legend { display: flex; gap: 16px; font-size: 14px; color: var(--ink-2); margin: 0 0 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chart { width: 100%; height: auto; display: block; }
+  .chart text { font-family: inherit; }
+  .tip { position: fixed; pointer-events: none; background: var(--navy-2); color: #fff; padding: 8px 10px; border-radius: 10px;
+    font-size: 13px; line-height: 1.4; z-index: 50; display: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  table.days { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.days th { text-align: right; color: var(--ink-3); font-weight: 600; font-size: 12px; padding: 6px 4px; text-transform: uppercase; }
+  table.days th:first-child, table.days td:first-child { text-align: left; }
+  table.days td { text-align: right; padding: 8px 4px; border-top: 1px solid #eef0f3; font-variant-numeric: tabular-nums; }
+  .carried { color: var(--ink-3); }
+
+  /* export */
+  .list-btn { display: flex; align-items: center; gap: 14px; width: 100%; background: var(--card); border: 0; border-radius: 20px; padding: 16px 18px;
+    margin-bottom: 12px; font-size: 17px; font-weight: 600; color: var(--ink); text-align: left; font-family: inherit; cursor: pointer; }
+  .list-btn .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--navy); display: grid; place-items: center; flex: none; }
+  .list-btn small { display: block; font-weight: 500; color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+
+  /* bottom tab bar */
+  .tabs { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-radius: 34px; box-shadow: 0 8px 28px rgba(20,30,50,.16); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px; }
+  .tabs button { border: 0; background: transparent; border-radius: 26px; padding: 8px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-family: inherit; cursor: pointer; }
+  .tabs button svg { width: 28px; height: 28px; stroke: var(--ink); }
+  .tabs button.on { background: #ece9e3; color: var(--gold-ink); }
+  .tabs button.on svg { stroke: var(--gold-ink); }
+
+  /* sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(10,15,25,.4); z-index: 40; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff; border-radius: 26px 26px 0 0;
+    padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); transform: translateY(110%); transition: transform .25s ease, visibility .25s; visibility: hidden; }
+  .sheet.open { transform: none; visibility: visible; }
+  .sheet h3 { margin: 4px 0 2px; font-size: 22px; }
+  .stepper { display: flex; align-items: center; justify-content: space-between; margin: 22px 0; gap: 8px; }
+  .stepper button { width: 58px; height: 52px; border-radius: 14px; border: 0; background: #eceef2; font-size: 19px; font-weight: 700; color: var(--navy); font-family: inherit; }
+  .stepper .n { font-size: 52px; font-weight: 800; min-width: 90px; text-align: center; letter-spacing: -.03em; }
+
+  .toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); background: var(--navy-2); color: #fff; padding: 12px 16px; border-radius: 14px;
+    font-size: 15px; z-index: 60; display: none; max-width: 90%; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .error-box { background: #fff; border-radius: var(--radius); padding: 24px; text-align: center; color: var(--ink-2); line-height: 1.5; }
+  .error-box b { color: var(--ink); display: block; font-size: 19px; margin-bottom: 6px; }
+  .skeleton { height: 190px; border-radius: var(--radius); background: linear-gradient(90deg,#e7e8ec,#f1f2f4,#e7e8ec); background-size: 200% 100%;
+    animation: sk 1.2s linear infinite; margin-bottom: 16px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg viewBox="0 0 40 40" fill="none" stroke="#c9a96e" stroke-width="2.2" stroke-linejoin="round"><path d="M22 4 9 23h10l-2 13 14-20H20z"/></svg>
+  <div class="brand">LODGE <b>METER</b></div>
+  <div class="who" id="who"></div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="view-home">
+    <div class="hello"><h1 id="hello">Hello</h1><p id="today">&nbsp;</p></div>
+    <div id="home-cards"><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+
+  <!-- READING -->
+  <section id="view-reading" class="hidden">
+    <div class="hello"><h1>Meter reading</h1><p id="reading-sub">Photo of the Eskom meter</p></div>
+    <div id="reading-body"></div>
+    <input type="file" id="file" accept="image/*" capture="environment" class="hidden">
+  </section>
+
+  <!-- OVERVIEW -->
+  <section id="view-overview" class="hidden">
+    <div class="hello"><h1>Overview</h1><p>Day and night use, last 14 days</p></div>
+    <div id="overview-body"><div class="skeleton"></div></div>
+  </section>
+
+  <!-- EXPORT -->
+  <section id="view-export" class="hidden">
+    <div class="hello"><h1>Export</h1><p>All readings, guests and photos</p></div>
+    <button class="list-btn" id="btn-excel">
+      <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></span>
+      <span>Send Excel file<small>To your private chat with the bot</small></span>
+    </button>
+    <button class="list-btn" id="btn-sheet">
+      <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span>
+      <span>Open Google Sheet<small>Readings, Guests, Daily summary</small></span>
+    </button>
+    <button class="list-btn" id="btn-photos">
+      <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-9 7"/></svg></span>
+      <span>Open photo folder<small>All meter photos in Google Drive</small></span>
+    </button>
+    <p class="note" id="export-note"></p>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-view="home" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-view="reading">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Reading</button>
+  <button data-view="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-8M20 20v-4"/></svg>Overview</button>
+  <button data-view="export">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Export</button>
+</nav>
+
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet">
+  <h3>Guests</h3>
+  <div class="note" id="sheet-note">How many people are staying now? This number is used for every day until you change it.</div>
+  <div class="stepper">
+    <button data-d="-5">−5</button><button data-d="-1">−1</button>
+    <div class="n" id="g-n">0</div>
+    <button data-d="1">+1</button><button data-d="5">+5</button>
+  </div>
+  <button class="btn wide" id="g-save">Save</button>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- setup ----------
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor('#26395f'); tg.setBackgroundColor('#f2f2f4'); } catch (e) {}
+  }
+  const qs = new URLSearchParams(location.search);
+  const apiParam = qs.get('api') || '';
+  const API = apiParam.indexOf('http') === 0 ? apiParam : (apiParam ? 'https://script.google.com/macros/s/' + apiParam + '/exec' : '');
+  const initData = tg ? tg.initData : '';
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => n === null || n === undefined || n === '' ? '–' : Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const haptic = type => { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} };
+  const tap = () => { try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
+
+  function toast(msg, ms) {
+    const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = 'none'), ms || 2600);
+  }
+
+  async function call(action, data) {
+    if (!API) throw new Error('The app address is missing the ?api= part. Check the Mini App URL in BotFather.');
+    if (!initData) throw new Error('Open this page from Telegram (the Lodge Meter bot).');
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action: action, initData: initData }, data || {})) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Something went wrong.');
+    return j;
+  }
+
+  // ---------- art ----------
+  const meterArt = '<svg class="art" viewBox="0 0 160 150" fill="none"><rect x="14" y="8" width="132" height="134" rx="14" fill="#e9eaee" stroke="#9aa0ab" stroke-width="2"/><rect x="28" y="30" width="104" height="34" rx="6" fill="#1d2d4c"/><g font-family="Menlo,monospace" font-size="20" font-weight="700" fill="#fff"><text x="35" y="54">9</text><text x="52" y="54">1</text><text x="69" y="54">7</text><text x="86" y="54">9</text><text x="103" y="54">9</text><text x="120" y="54" fill="#c9a96e">0</text></g><rect x="56" y="82" width="48" height="12" rx="6" fill="#c9a96e" opacity=".7"/><circle cx="80" cy="116" r="12" stroke="#9aa0ab" stroke-width="2"/><path d="M80 116l7-5" stroke="#26395f" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  const sunArt = '<svg class="art" viewBox="0 0 150 150" fill="none"><circle cx="75" cy="75" r="30" fill="#e8c77d"/><g stroke="#e8c77d" stroke-width="6" stroke-linecap="round"><path d="M75 18v14M75 118v14M18 75h14M118 75h14M35 35l10 10M105 105l10 10M115 35l-10 10M45 105l-10 10"/></g></svg>';
+  const moonArt = '<svg class="art" viewBox="0 0 150 150" fill="none"><path d="M98 112A46 46 0 0 1 60 32a46 46 0 1 0 38 80z" fill="#3f63b5" opacity=".85"/><circle cx="108" cy="40" r="4" fill="#c9a96e"/><circle cx="122" cy="66" r="3" fill="#c9a96e"/></svg>';
+  const peopleArt = '<svg class="art" viewBox="0 0 160 130" fill="none"><circle cx="58" cy="40" r="18" fill="#26395f"/><path d="M24 112c0-22 15-38 34-38s34 16 34 38z" fill="#26395f"/><circle cx="108" cy="46" r="15" fill="#c9a96e"/><path d="M80 112c2-18 13-30 28-30s26 12 28 30z" fill="#c9a96e"/></svg>';
+
+  // ---------- navigation ----------
+  let state = null;
+  let current = 'home';
+  function show(view) {
+    current = view;
+    ['home', 'reading', 'overview', 'export'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+    window.scrollTo(0, 0);
+    if (view === 'home') loadHome();
+    if (view === 'reading' && !reading.busy && !reading.result) renderReadingStart();
+    if (view === 'overview') loadOverview();
+  }
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { tap(); show(b.dataset.view); }));
+
+  function errorBox(el, msg) {
+    el.innerHTML = '<div class="error-box"><b>Something is not right</b>' + esc(msg) + '</div>';
+  }
+
+  // ---------- home ----------
+  async function loadHome() {
+    try {
+      state = await call('state');
+      renderHome();
+    } catch (e) { errorBox($('home-cards'), e.message); }
+  }
+
+  function readingCard(slot, data) {
+    const title = slot === 'morning' ? 'Morning' : 'Evening';
+    const due = state.reminders[slot];
+    let cls = '', info = '', btn = '';
+    if (data) {
+      cls = 'ok';
+      info = '<div class="big">' + fmt(data.kwh) + ' kWh</div><div class="muted">' + esc(data.time) + ' · ' + esc(data.by) + '</div>' +
+        '<div class="status"><span class="dot" style="background:var(--ok)"></span>Done</div>';
+    } else if (state.today.hour >= due) {
+      cls = 'bad';
+      info = '<div class="muted">Due at ' + due + ':00</div><div class="status"><span class="dot" style="background:var(--bad)"></span>Not done yet</div>';
+      btn = '<div class="row"><button class="btn" data-go="' + slot + '">Take photo</button></div>';
+    } else {
+      info = '<div class="muted">Due at ' + due + ':00</div><div class="status"><span class="dot" style="background:var(--wait)"></span>Later today</div>';
+      btn = '<div class="row"><button class="btn ghost" data-go="' + slot + '">Take photo now</button></div>';
+    }
+    return '<div class="card ' + cls + '"><h2>' + title + '</h2><div class="sub">Meter reading</div><div class="info">' + info + '</div>' + btn +
+      (slot === 'morning' ? sunArt : moonArt) + '</div>';
+  }
+
+  function renderHome() {
+    const s = state;
+    $('who').textContent = '';
+    $('hello').textContent = 'Hello ' + (s.user.name || '');
+    $('today').textContent = s.today.label.replace(/^today \((.*)\)$/, 'Today, $1');
+    const g = s.guests;
+    const guestsCard = '<div class="card ' + (g ? 'ok' : 'bad') + '"><h2>Guests</h2><div class="sub">People staying</div><div class="info">' +
+      (g ? '<div class="big">' + g.n + '</div><div class="muted">' + (g.source === 'entered' ? 'Set today' : 'Since ' + esc(g.sinceLabel)) + '</div>'
+         : '<div class="muted">Not set yet</div>') +
+      '</div><div class="row"><button class="btn" id="btn-guests">Change</button></div>' + peopleArt + '</div>';
+    let yday = '';
+    if (s.yesterday) {
+      yday = '<div class="section-title">Yesterday</div><div class="tiles">' +
+        tile('Day', s.yesterday.day) + tile('Night', s.yesterday.night) + tile('24 h', s.yesterday.total) + '</div>';
+    }
+    const last = s.last ? '<p class="note center">Last reading: <b>' + fmt(s.last.kwh) + ' kWh</b> · ' + esc(s.last.when) + ' · ' + esc(s.last.by) + '</p>' : '';
+    $('home-cards').innerHTML = readingCard('morning', s.morning) + readingCard('evening', s.evening) + guestsCard + yday + last;
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { tap(); reading.slot = b.dataset.go; show('reading'); openCamera(); }));
+    $('btn-guests').addEventListener('click', () => openGuests(g ? g.n : 0));
+  }
+  function tile(k, v) {
+    return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + fmt(v) + '</div><div class="u">kWh</div></div>';
+  }
+
+  // ---------- guests sheet ----------
+  let gN = 0;
+  function openGuests(n) {
+    gN = n; $('g-n').textContent = gN;
+    $('sheet-bg').style.display = 'block'; requestAnimationFrame(() => $('sheet').classList.add('open'));
+  }
+  function closeGuests() { $('sheet').classList.remove('open'); setTimeout(() => ($('sheet-bg').style.display = 'none'), 250); }
+  $('sheet-bg').addEventListener('click', closeGuests);
+  document.querySelectorAll('.stepper [data-d]').forEach(b => b.addEventListener('click', () => {
+    tap(); gN = Math.max(0, Math.min(99, gN + Number(b.dataset.d))); $('g-n').textContent = gN;
+  }));
+  $('g-save').addEventListener('click', async () => {
+    const b = $('g-save'); b.disabled = true;
+    try { await call('guests', { n: gN }); haptic('success'); closeGuests(); toast(gN + ' guests saved'); loadHome(); }
+    catch (e) { haptic('error'); toast(e.message, 4000); }
+    b.disabled = false;
+  });
+
+  // ---------- reading ----------
+  const reading = { busy: false, result: null, slot: null, image: null };
+
+  function renderReadingStart() {
+    reading.result = null; reading.image = null;
+    $('reading-body').innerHTML =
+      '<div class="panel cam"><button class="cam-btn" id="cam-btn" aria-label="Take photo">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>' +
+      '<h3>Take a photo of the meter</h3><ul class="tips"><li>20–30 cm from the meter</li><li>Tap the numbers to focus</li><li>Straight on, no flash on the glass</li></ul></div>';
+    $('cam-btn').addEventListener('click', () => { tap(); openCamera(); });
+  }
+
+  function openCamera() { $('file').value = ''; $('file').click(); }
+
+  $('file').addEventListener('change', async ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    reading.busy = true;
+    $('reading-body').innerHTML = '<div class="panel center"><div class="spinner"></div><b>Reading the meter…</b><p class="note">This takes a few seconds.</p></div>';
+    try {
+      reading.image = await shrink(f, 1600, 0.85);
+      const r = await call('read', { image: reading.image });
+      reading.result = r;
+      if (!reading.slot) reading.slot = r.slot;
+      renderReadingResult();
+    } catch (e) {
+      haptic('error');
+      $('reading-body').innerHTML = '<div class="error-box"><b>Could not process the photo</b>' + esc(e.message) +
+        '<div class="row" style="justify-content:center"><button class="btn" id="retry">Try again</button></div></div>';
+      $('retry').addEventListener('click', () => { renderReadingStart(); openCamera(); });
+    }
+    reading.busy = false;
+  });
+
+  function shrink(file, maxSide, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Could not open the photo.'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function renderReadingResult() {
+    const r = reading.result;
+    let lead;
+    if (r.ai !== null) lead = '<div class="label">I read</div>';
+    else if (r.autoRead && r.photoOk === false) lead = '<div class="note warn">I cannot read the meter on this photo' + (r.remark ? ' (' + esc(r.remark) + ')' : '') + '. Type the reading or retake the photo.</div><div class="label">Reading</div>';
+    else if (r.autoRead) lead = '<div class="note warn">Automatic reading failed. Type the reading or retake the photo.</div><div class="label">Reading</div>';
+    else lead = '<div class="label">Type the reading</div>';
+    const unsure = r.unsure && r.unsure.length ? '<div class="note">Not sure about drum ' + r.unsure.join(', ') + ' (1 = left). Check it against the meter.</div>' : '';
+    $('reading-body').innerHTML =
+      '<div class="panel"><img class="preview" src="' + reading.image + '" alt="Meter photo">' + lead +
+      '<input class="reading-input" id="kwh" inputmode="numeric" pattern="[0-9]*" value="' + (r.ai !== null ? r.ai : '') + '" placeholder="000000">' +
+      unsure + '<div class="note" id="delta"></div>' +
+      '<div class="seg" id="seg"><button data-s="morning">Morning</button><button data-s="evening">Evening</button><button data-s="extra">Extra</button></div>' +
+      '<button class="btn wide" id="save">Save reading</button>' +
+      '<div class="row"><button class="btn ghost wide" id="retake">Retake photo</button></div></div>';
+    const setSlot = s => { reading.slot = s; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); };
+    setSlot(reading.slot || r.slot);
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => { tap(); setSlot(b.dataset.s); }));
+    const updDelta = () => {
+      const v = Number(String($('kwh').value).replace(/\D/g, ''));
+      const d = $('delta');
+      if (!r.prev || !v) { d.textContent = r.prev ? 'Previous: ' + fmt(r.prev.kwh) + ' kWh (' + r.prev.when + ')' : ''; d.className = 'note'; return; }
+      const diff = v - r.prev.kwh;
+      d.textContent = (diff >= 0 ? '+' : '') + fmt(diff) + ' kWh since ' + r.prev.when + ' (' + fmt(r.prev.kwh) + ')';
+      d.className = diff < 0 ? 'note warn' : 'note';
+      if (diff < 0) d.textContent += ' – lower than before, check the number';
+    };
+    $('kwh').addEventListener('input', updDelta); updDelta();
+    $('retake').addEventListener('click', () => { renderReadingStart(); openCamera(); });
+    $('save').addEventListener('click', saveReading);
+  }
+
+  async function saveReading() {
+    const r = reading.result;
+    const v = String($('kwh').value).replace(/\D/g, '');
+    if (!v) { toast('Type the reading first'); return; }
+    const b = $('save'); b.disabled = true; b.textContent = 'Saving…';
+    try {
+      const res = await call('save', { ts: r.ts, kwh: v, ai: r.ai, photo: r.photo, slot: reading.slot });
+      haptic('success');
+      const d = res.delta;
+      $('reading-body').innerHTML = '<div class="panel center"><div class="success-mark"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>' +
+        '<h2 style="margin:0">' + fmt(res.kwh) + ' kWh</h2><p class="note">' + res.slot.charAt(0).toUpperCase() + res.slot.slice(1) + ' reading saved' +
+        (d ? '<br>+' + fmt(d.kwh) + ' kWh since ' + esc(d.since) + (d.hours > 0 ? ' (' + (d.kwh / d.hours).toFixed(1) + ' kWh/h)' : '') : '') + '</p>' +
+        '<button class="btn wide" id="home">Done</button><div class="row"><button class="btn ghost wide" id="undo">Undo</button></div></div>';
+      reading.result = null; reading.slot = null;
+      $('home').addEventListener('click', () => show('home'));
+      $('undo').addEventListener('click', async () => {
+        try { await call('delete', { id: res.id }); toast('Reading deleted'); renderReadingStart(); } catch (e) { toast(e.message, 4000); }
+      });
+    } catch (e) {
+      haptic('error'); toast(e.message, 4000); b.disabled = false; b.textContent = 'Save reading';
+    }
+  }
+
+  // ---------- overview ----------
+  async function loadOverview() {
+    try {
+      const s = await call('summary', { days: 14 });
+      renderOverview(s.rows);
+    } catch (e) { errorBox($('overview-body'), e.message); }
+  }
+
+  function renderOverview(rows) {
+    if (!rows.length) { $('overview-body').innerHTML = '<div class="error-box"><b>No data yet</b>Take a morning and an evening reading first.</div>'; return; }
+    const full = rows.filter(r => r.total !== null);
+    const avg = full.length ? full.reduce((a, r) => a + r.total, 0) / full.length : null;
+    const dn = full.filter(r => r.day !== null && r.night !== null);
+    const nightShare = dn.length ? dn.reduce((a, r) => a + r.night, 0) / dn.reduce((a, r) => a + r.day + r.night, 0) : null;
+    const pg = full.filter(r => r.perGuest !== null);
+    const perGuest = pg.length ? pg.reduce((a, r) => a + r.perGuest, 0) / pg.length : null;
+    const tiles = '<div class="tiles">' +
+      '<div class="tile"><div class="k">Avg 24 h</div><div class="v">' + fmt(avg) + '</div><div class="u">kWh · ' + full.length + ' days</div></div>' +
+      '<div class="tile"><div class="k">At night</div><div class="v">' + (nightShare === null ? '–' : Math.round(nightShare * 100) + '%') + '</div><div class="u">of 24 h use</div></div>' +
+      '<div class="tile"><div class="k">Per guest</div><div class="v">' + (perGuest === null ? '–' : perGuest.toFixed(1)) + '</div><div class="u">kWh / 24 h</div></div></div>';
+    const table = '<div class="panel"><table class="days"><tr><th>Date</th><th>Day</th><th>Night</th><th>24 h</th><th>Guests</th></tr>' +
+      rows.slice().reverse().map(r => '<tr><td>' + esc(r.label) + '</td><td>' + fmt(r.day) + '</td><td>' + fmt(r.night) + '</td><td>' + fmt(r.total) +
+        '</td><td class="' + (r.guestsSource === 'carried' ? 'carried' : '') + '">' + (r.guests === null ? '–' : r.guests) + '</td></tr>').join('') +
+      '</table><p class="note">Day = morning → evening reading. Night = evening → next morning. Grey guests = carried over from an earlier day. – = reading missing.</p></div>';
+    $('overview-body').innerHTML = tiles + '<div class="panel"><div class="legend"><span><i style="background:var(--day)"></i>Day</span><span><i style="background:var(--night)"></i>Night</span></div>' +
+      chartSvg(rows) + '</div>' + table;
+    bindChartTips(rows);
+  }
+
+  function chartSvg(rows) {
+    const W = 340, H = 210, padL = 34, padR = 6, padT = 18, padB = 26;
+    const max = Math.max(10, ...rows.map(r => (r.day || 0) + (r.night || 0)));
+    const step = niceStep(max / 4);
+    const top = Math.ceil(max / step) * step;
+    const y = v => padT + (H - padT - padB) * (1 - v / top);
+    const slot = (W - padL - padR) / rows.length;
+    const bw = Math.min(22, slot * 0.62);
+    let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Day and night use per day">';
+    for (let v = 0; v <= top; v += step) {
+      s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e8eaee" stroke-width="1"/>' +
+        '<text x="' + (padL - 6) + '" y="' + (y(v) + 4) + '" font-size="10" fill="#8a8f99" text-anchor="end">' + v + '</text>';
+    }
+    rows.forEach((r, i) => {
+      const cx = padL + slot * i + slot / 2, x = cx - bw / 2;
+      const d = r.day || 0, n = r.night || 0;
+      const yBase = y(0);
+      if (d > 0) s += bar(x, y(d), bw, yBase, 'var(--day)', n <= 0);
+      if (n > 0) s += bar(x, y(d + n), bw, d > 0 ? y(d) - 2 : yBase, 'var(--night)', true);   // 2px gap between segments
+      if (r.day === null && r.night === null) s += '<text x="' + cx + '" y="' + (yBase - 4) + '" font-size="10" fill="#b0b4bc" text-anchor="middle">–</text>';
+      if (r.total !== null) s += '<text x="' + cx + '" y="' + (y(d + n) - 4) + '" font-size="9" fill="#4a4f59" text-anchor="middle">' + Math.round(r.total) + '</text>';
+      if (rows.length <= 8 || i % 2 === (rows.length - 1) % 2)
+        s += '<text x="' + cx + '" y="' + (H - 9) + '" font-size="9.5" fill="#8a8f99" text-anchor="middle">' + r.date.slice(8) + '/' + r.date.slice(5, 7) + '</text>';
+      s += '<rect class="hit" data-i="' + i + '" x="' + (padL + slot * i) + '" y="' + padT + '" width="' + slot + '" height="' + (H - padT - padB) + '" fill="transparent"/>';
+    });
+    s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#c7cad1" stroke-width="1"/>';
+    return s + '</svg>';
+  }
+  // one bar segment from yBottom up to yTop, 4px rounded top when it is the top of the stack
+  function bar(x, yTop, w, yBottom, fill, roundTop) {
+    const h = yBottom - yTop;
+    if (h <= 0) return '';
+    const r = roundTop ? Math.min(4, h, w / 2) : 0;
+    return '<path d="M' + x + ' ' + yBottom + 'V' + (yTop + r) +
+      (r ? 'Q' + x + ' ' + yTop + ' ' + (x + r) + ' ' + yTop + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + yTop + ' ' + (x + w) + ' ' + (yTop + r) : 'H' + (x + w)) +
+      'V' + yBottom + 'Z" fill="' + fill + '"/>';
+  }
+  function niceStep(raw) {
+    const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function bindChartTips(rows) {
+    const tip = $('tip');
+    document.querySelectorAll('.chart .hit').forEach(h => {
+      const showTip = ev => {
+        const r = rows[Number(h.dataset.i)];
+        tip.innerHTML = '<b>' + esc(r.label) + '</b><br>Day ' + fmt(r.day) + ' · Night ' + fmt(r.night) + '<br>24 h ' + fmt(r.total) + ' kWh' +
+          (r.guests !== null ? ' · ' + r.guests + ' guests' : '');
+        tip.style.display = 'block';
+        const box = h.getBoundingClientRect();
+        const tw = tip.offsetWidth;
+        tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, box.left + box.width / 2 - tw / 2)) + 'px';
+        tip.style.top = Math.max(70, box.top - tip.offsetHeight - 8) + 'px';
+      };
+      h.addEventListener('mouseenter', showTip);
+      h.addEventListener('click', ev => { tap(); showTip(ev); ev.stopPropagation(); });
+      h.addEventListener('mouseleave', () => (tip.style.display = 'none'));
+    });
+    document.addEventListener('click', () => (tip.style.display = 'none'));
+  }
+
+  // ---------- export ----------
+  $('btn-excel').addEventListener('click', async () => {
+    tap(); $('export-note').textContent = 'Preparing the Excel file…';
+    try {
+      const r = await call('export');
+      exportLinks = r;
+      $('export-note').textContent = r.sentTo ? 'Sent to ' + r.sentTo + '.' : 'Sending failed. Open the Google Sheet instead.';
+      haptic(r.sentTo ? 'success' : 'warning');
+    } catch (e) { $('export-note').textContent = e.message; haptic('error'); }
+  });
+  let exportLinks = null;
+  async function links() { if (!exportLinks) exportLinks = await call('export_links'); return exportLinks; }
+  function openUrl(u) { if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); }
+  $('btn-sheet').addEventListener('click', async () => { tap(); try { openUrl((await links()).sheetUrl); } catch (e) { toast(e.message, 4000); } });
+  $('btn-photos').addEventListener('click', async () => { tap(); try { openUrl((await links()).photosUrl); } catch (e) { toast(e.message, 4000); } });
+
+  // ---------- start ----------
+  const start = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  show(start === 'reading' ? 'reading' : 'home');
+})();
+</script>
+</body>
+</html>
