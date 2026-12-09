@@ -177,7 +177,7 @@
 
   <!-- EXPORT -->
   <section id="view-export" class="hidden">
-    <div class="hello"><h1>Export</h1><p>All readings, guests and photos</p></div>
+    <div class="hello"><h1>Export</h1><p>All readings and guests</p></div>
     <button class="list-btn" id="btn-excel">
       <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></span>
       <span>Send Excel file<small>To your private chat with the bot</small></span>
@@ -185,10 +185,6 @@
     <button class="list-btn" id="btn-sheet">
       <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span>
       <span>Open Google Sheet<small>Readings, Guests, Daily summary</small></span>
-    </button>
-    <button class="list-btn" id="btn-photos">
-      <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-9 7"/></svg></span>
-      <span>Open photo folder<small>All meter photos in Google Drive</small></span>
     </button>
     <p class="note" id="export-note"></p>
   </section>
@@ -559,7 +555,6 @@
   async function links() { if (!exportLinks) exportLinks = await call('export_links'); return exportLinks; }
   function openUrl(u) { if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); }
   $('btn-sheet').addEventListener('click', async () => { tap(); try { openUrl((await links()).sheetUrl); } catch (e) { toast(e.message, 4000); } });
-  $('btn-photos').addEventListener('click', async () => { tap(); try { openUrl((await links()).photosUrl); } catch (e) { toast(e.message, 4000); } });
 
   // ---------- start ----------
   const start = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
