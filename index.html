@@ -120,10 +120,27 @@
   /* bottom tab bar */
   .tabs { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20;
     background: rgba(255,255,255,.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-radius: 34px; box-shadow: 0 8px 28px rgba(20,30,50,.16); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px; }
+    border-radius: 34px; box-shadow: 0 8px 28px rgba(20,30,50,.16); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; }
   .tabs button { border: 0; background: transparent; border-radius: 26px; padding: 8px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px;
     font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-family: inherit; cursor: pointer; }
-  .tabs button svg { width: 28px; height: 28px; stroke: var(--ink); }
+  .tabs button svg { width: 26px; height: 26px; stroke: var(--ink); }
+  .fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 6px; }
+  .fields input { min-width: 0; -webkit-appearance: none; appearance: none; }
+  .fields input, .note-text { width: 100%; font-size: 17px; padding: 11px 12px; border: 2px solid #d5d8de; border-radius: 12px; background: #fafafa; font-family: inherit; color: var(--ink); }
+  .note-text { min-height: 84px; resize: vertical; margin-top: 6px; }
+  .fields input:focus, .note-text:focus { outline: none; border-color: var(--navy); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chips button { border: 0; background: #eceef2; color: var(--ink-2); border-radius: 18px; padding: 8px 13px; font-size: 14px; font-weight: 600; font-family: inherit; }
+  .chips button.on { background: var(--navy); color: var(--gold); }
+  .note-item { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; position: relative; }
+  .note-item .meta { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+  .note-item .txt { font-size: 16px; margin-top: 6px; line-height: 1.4; padding-right: 24px; }
+  .note-item .cat { display: inline-block; background: #ece9e3; color: var(--gold-ink); border-radius: 10px; padding: 2px 9px; font-size: 12.5px; font-weight: 700; margin-right: 6px; }
+  .note-item .del { position: absolute; right: 10px; top: 10px; border: 0; background: transparent; color: var(--ink-3); font-size: 20px; padding: 4px 8px; }
+  .day-heading { margin: 18px 6px 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+  .notemark { color: var(--gold-ink); font-size: 12px; margin-left: 4px; }
+  .alt-btn { margin-top: 16px; border: 0; background: transparent; color: var(--navy); font-weight: 600; font-size: 16px; font-family: inherit; text-decoration: underline; }
+  .sheet { max-height: 92vh; overflow-y: auto; }
   .tabs button.on { background: #ece9e3; color: var(--gold-ink); }
   .tabs button.on svg { stroke: var(--gold-ink); }
 
@@ -167,12 +184,20 @@
     <div class="hello"><h1>Meter reading</h1><p id="reading-sub">Photo of the Eskom meter</p></div>
     <div id="reading-body"></div>
     <input type="file" id="file" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="file-pick" accept="image/*" class="hidden">
   </section>
 
   <!-- OVERVIEW -->
   <section id="view-overview" class="hidden">
     <div class="hello"><h1>Overview</h1><p>Day and night use, last 14 days</p></div>
     <div id="overview-body"><div class="skeleton"></div></div>
+  </section>
+
+  <!-- NOTES -->
+  <section id="view-notes" class="hidden">
+    <div class="hello"><h1>Notes</h1><p>Changes that affect use: AC, fridges, geysers…</p></div>
+    <button class="btn wide" id="btn-add-note">Add a note</button>
+    <div id="notes-body"><div class="skeleton" style="margin-top:16px"></div></div>
   </section>
 
   <!-- EXPORT -->
@@ -197,6 +222,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Reading</button>
   <button data-view="overview">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-8M20 20v-4"/></svg>Overview</button>
+  <button data-view="notes">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/></svg>Notes</button>
   <button data-view="export">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Export</button>
 </nav>
@@ -211,6 +238,18 @@
     <button data-d="1">+1</button><button data-d="5">+5</button>
   </div>
   <button class="btn wide" id="g-save">Save</button>
+</div>
+
+<div class="sheet-bg" id="nsheet-bg"></div>
+<div class="sheet" id="nsheet">
+  <h3>Add a note</h3>
+  <div class="note">For example: 2 AC units installed, chest freezer switched off, pool pump on a timer.</div>
+  <div class="label">When</div>
+  <div class="fields"><input type="date" id="n-date"><input type="time" id="n-time"></div>
+  <div class="label">What</div>
+  <div class="chips" id="n-cats"></div>
+  <textarea class="note-text" id="n-text" maxlength="500" placeholder="What changed?"></textarea>
+  <div class="row"><button class="btn wide" id="n-save">Save note</button></div>
 </div>
 
 <div class="tip" id="tip"></div>
@@ -263,12 +302,13 @@
   let current = 'home';
   function show(view) {
     current = view;
-    ['home', 'reading', 'overview', 'export'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+    ['home', 'reading', 'overview', 'notes', 'export'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
     window.scrollTo(0, 0);
     if (view === 'home') loadHome();
     if (view === 'reading' && !reading.busy && !reading.result) renderReadingStart();
     if (view === 'overview') loadOverview();
+    if (view === 'notes') loadNotes();
   }
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { tap(); show(b.dataset.view); }));
 
@@ -346,6 +386,55 @@
     b.disabled = false;
   });
 
+  // ---------- time helpers: South Africa is UTC+2 all year (no daylight saving) ----------
+  const SAST = 2 * 3600000;
+  const pad = n => String(n).padStart(2, '0');
+  function localParts(ts) {
+    const d = new Date(ts + SAST);
+    return { date: d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()), time: pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) };
+  }
+  function tsFromLocal(date, time) {
+    const a = String(date).split('-').map(Number), b = String(time || '00:00').split(':').map(Number);
+    if (a.length !== 3 || a.some(isNaN) || b.some(isNaN)) return NaN;
+    return Date.UTC(a[0], a[1] - 1, a[2], b[0], b[1]) - SAST;
+  }
+  function autoSlotLocal(time) { const h = Number(String(time).slice(0, 2)); return h < 12 ? 'morning' : h < 20 ? 'evening' : 'extra'; }
+
+  /** Reads the time a JPEG photo was taken (EXIF DateTimeOriginal), or null. Forwarded photos often have none. */
+  async function exifTime(file) {
+    try {
+      const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+      const v = new DataView(buf);
+      if (v.getUint16(0) !== 0xFFD8) return null;
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        const marker = v.getUint16(o), len = v.getUint16(o + 2);
+        if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+          const t = o + 10, le = v.getUint16(t) === 0x4949;
+          const u16 = x => v.getUint16(x, le), u32 = x => v.getUint32(x, le);
+          const readAscii = (off, n) => { let str = ''; for (let i = 0; i < n - 1; i++) str += String.fromCharCode(v.getUint8(off + i)); return str; };
+          const scan = (ifd, want) => {
+            const n = u16(t + ifd); const out = {};
+            for (let i = 0; i < n; i++) {
+              const e = t + ifd + 2 + i * 12, tag = u16(e);
+              if (want.indexOf(tag) >= 0) out[tag] = tag === 0x8769 ? u32(e + 8) : readAscii(t + u32(e + 8), u32(e + 4));
+            }
+            return out;
+          };
+          const ifd0 = scan(u32(t + 4), [0x0132, 0x8769]);
+          let dt = null;
+          if (ifd0[0x8769]) dt = scan(ifd0[0x8769], [0x9003])[0x9003] || null;
+          dt = dt || ifd0[0x0132] || null;
+          const m = dt && dt.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/);
+          return m ? { date: m[1] + '-' + m[2] + '-' + m[3], time: m[4] + ':' + m[5] } : null;
+        }
+        if ((marker & 0xFF00) !== 0xFF00) break;
+        o += 2 + len;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   // ---------- reading ----------
   const reading = { busy: false, result: null, slot: null, image: null };
 
@@ -354,23 +443,35 @@
     $('reading-body').innerHTML =
       '<div class="panel cam"><button class="cam-btn" id="cam-btn" aria-label="Take photo">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="#c9a96e" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>' +
-      '<h3>Take a photo of the meter</h3><ul class="tips"><li>20–30 cm from the meter</li><li>Tap the numbers to focus</li><li>Straight on, no flash on the glass</li></ul></div>';
+      '<h3>Take a photo of the meter</h3><ul class="tips"><li>20–30 cm from the meter</li><li>Tap the numbers to focus</li><li>Straight on, no flash on the glass</li></ul>' +
+      '<button class="alt-btn" id="pick-btn">Or choose an existing photo</button><p class="note">For a photo someone else took. You can set the date and time.</p></div>';
     $('cam-btn').addEventListener('click', () => { tap(); openCamera(); });
+    $('pick-btn').addEventListener('click', () => { tap(); $('file-pick').value = ''; $('file-pick').click(); });
   }
 
   function openCamera() { $('file').value = ''; $('file').click(); }
 
-  $('file').addEventListener('change', async ev => {
+  $('file').addEventListener('change', ev => handlePhoto(ev, false));
+  $('file-pick').addEventListener('change', ev => handlePhoto(ev, true));
+
+  async function handlePhoto(ev, picked) {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     reading.busy = true;
+    reading.picked = picked;
+    reading.exif = picked ? await exifTime(f) : null;
     $('reading-body').innerHTML = '<div class="panel center"><div class="spinner"></div><b>Reading the meter…</b><p class="note">This takes a few seconds.</p></div>';
     try {
       reading.image = await shrink(f, 1600, 0.85);
       const r = await call('read', { image: reading.image });
       reading.result = r;
-      if (!reading.slot) reading.slot = r.slot;
+      const when = reading.exif || localParts(r.ts);
+      reading.date = when.date; reading.time = when.time;
+      reading.slotManual = !!reading.slot;
+      if (!reading.slot) reading.slot = reading.exif ? autoSlotLocal(when.time) : r.slot;
+      reading.ctx = { prev: r.prev ? { kwh: r.prev.kwh, when: r.prev.when } : null, next: null };
       renderReadingResult();
+      if (reading.exif) refreshContext();
     } catch (e) {
       haptic('error');
       $('reading-body').innerHTML = '<div class="error-box"><b>Could not process the photo</b>' + esc(e.message) +
@@ -378,7 +479,7 @@
       $('retry').addEventListener('click', () => { renderReadingStart(); openCamera(); });
     }
     reading.busy = false;
-  });
+  }
 
   function shrink(file, maxSide, quality) {
     return new Promise((resolve, reject) => {
@@ -404,44 +505,75 @@
     else if (r.autoRead) lead = '<div class="note warn">Automatic reading failed. Type the reading or retake the photo.</div><div class="label">Reading</div>';
     else lead = '<div class="label">Type the reading</div>';
     const unsure = r.unsure && r.unsure.length ? '<div class="note">Not sure about drum ' + r.unsure.join(', ') + ' (1 = left). Check it against the meter.</div>' : '';
+    const whenNote = reading.picked
+      ? (reading.exif ? 'Date and time taken from the photo. Check them.' : 'This photo has no time stored. Set when it was taken.')
+      : 'Change this only if the photo was taken earlier.';
     $('reading-body').innerHTML =
       '<div class="panel"><img class="preview" src="' + reading.image + '" alt="Meter photo">' + lead +
       '<input class="reading-input" id="kwh" inputmode="numeric" pattern="[0-9]*" value="' + (r.ai !== null ? r.ai : '') + '" placeholder="000000">' +
       unsure + '<div class="note" id="delta"></div>' +
+      '<div class="label">Photo taken</div><div class="fields"><input type="date" id="r-date" value="' + reading.date + '"><input type="time" id="r-time" value="' + reading.time + '"></div>' +
+      '<div class="note' + (reading.picked && !reading.exif ? ' warn' : '') + '">' + whenNote + '</div>' +
       '<div class="seg" id="seg"><button data-s="morning">Morning</button><button data-s="evening">Evening</button><button data-s="extra">Extra</button></div>' +
-      '<button class="btn wide" id="save">Save reading</button>' +
-      '<div class="row"><button class="btn ghost wide" id="retake">Retake photo</button></div></div>';
-    const setSlot = s => { reading.slot = s; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); };
+      '<div class="label">Note (optional)</div><textarea class="note-text" id="r-note" maxlength="500" placeholder="E.g. photo by Kars, fridge in hall switched off"></textarea>' +
+      '<div class="row"><button class="btn wide" id="save">Save reading</button></div>' +
+      '<div class="row"><button class="btn ghost wide" id="retake">Other photo</button></div></div>';
+    const setSlot = (sl, manual) => { reading.slot = sl; if (manual) reading.slotManual = true; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.s === sl)); };
     setSlot(reading.slot || r.slot);
-    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => { tap(); setSlot(b.dataset.s); }));
-    const updDelta = () => {
-      const v = Number(String($('kwh').value).replace(/\D/g, ''));
-      const d = $('delta');
-      if (!r.prev || !v) { d.textContent = r.prev ? 'Previous: ' + fmt(r.prev.kwh) + ' kWh (' + r.prev.when + ')' : ''; d.className = 'note'; return; }
-      const diff = v - r.prev.kwh;
-      d.textContent = (diff >= 0 ? '+' : '') + fmt(diff) + ' kWh since ' + r.prev.when + ' (' + fmt(r.prev.kwh) + ')';
-      d.className = diff < 0 ? 'note warn' : 'note';
-      if (diff < 0) d.textContent += ' – lower than before, check the number';
-    };
+    document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => { tap(); setSlot(b.dataset.s, true); }));
     $('kwh').addEventListener('input', updDelta); updDelta();
-    $('retake').addEventListener('click', () => { renderReadingStart(); openCamera(); });
+    const onWhen = () => {
+      reading.date = $('r-date').value; reading.time = $('r-time').value;
+      if (!reading.slotManual && reading.time) setSlot(autoSlotLocal(reading.time));
+      refreshContext();
+    };
+    $('r-date').addEventListener('change', onWhen);
+    $('r-time').addEventListener('change', onWhen);
+    $('retake').addEventListener('click', () => { reading.slot = null; renderReadingStart(); });
     $('save').addEventListener('click', saveReading);
+  }
+
+  function updDelta() {
+    const d = $('delta'); if (!d) return;
+    const c = reading.ctx || {};
+    const v = Number(String($('kwh').value).replace(/\D/g, ''));
+    const parts = [];
+    let warn = false;
+    if (c.prev) {
+      if (v) {
+        const diff = v - c.prev.kwh;
+        parts.push((diff >= 0 ? '+' : '') + fmt(diff) + ' kWh since ' + c.prev.when + ' (' + fmt(c.prev.kwh) + ')');
+        if (diff < 0) { warn = true; parts.push('lower than the reading before – check the number or the date'); }
+      } else parts.push('Previous: ' + fmt(c.prev.kwh) + ' kWh (' + c.prev.when + ')');
+    }
+    if (c.next && v && v > c.next.kwh) { warn = true; parts.push('higher than the later reading of ' + c.next.when + ' (' + fmt(c.next.kwh) + ') – check the number or the date'); }
+    d.textContent = parts.join(' · ');
+    d.className = warn ? 'note warn' : 'note';
+  }
+
+  async function refreshContext() {
+    const ts = tsFromLocal(reading.date, reading.time);
+    if (isNaN(ts)) return;
+    try { const c = await call('context', { ts: ts }); reading.ctx = { prev: c.prev, next: c.next }; updDelta(); } catch (e) {}
   }
 
   async function saveReading() {
     const r = reading.result;
     const v = String($('kwh').value).replace(/\D/g, '');
     if (!v) { toast('Type the reading first'); return; }
+    const ts = tsFromLocal($('r-date').value, $('r-time').value);
+    if (isNaN(ts)) { toast('Set the date and time'); return; }
+    if (ts > Date.now() + 5 * 60000) { toast('The date and time are in the future'); return; }
     const b = $('save'); b.disabled = true; b.textContent = 'Saving…';
     try {
-      const res = await call('save', { ts: r.ts, kwh: v, ai: r.ai, photo: r.photo, slot: reading.slot });
+      const res = await call('save', { ts: ts, kwh: v, ai: r.ai, photo: r.photo, slot: reading.slot, note: $('r-note').value });
       haptic('success');
       const d = res.delta;
       $('reading-body').innerHTML = '<div class="panel center"><div class="success-mark"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>' +
         '<h2 style="margin:0">' + fmt(res.kwh) + ' kWh</h2><p class="note">' + res.slot.charAt(0).toUpperCase() + res.slot.slice(1) + ' reading saved' +
         (d ? '<br>+' + fmt(d.kwh) + ' kWh since ' + esc(d.since) + (d.hours > 0 ? ' (' + (d.kwh / d.hours).toFixed(1) + ' kWh/h)' : '') : '') + '</p>' +
         '<button class="btn wide" id="home">Done</button><div class="row"><button class="btn ghost wide" id="undo">Undo</button></div></div>';
-      reading.result = null; reading.slot = null;
+      reading.result = null; reading.slot = null; reading.exif = null; reading.picked = false;
       $('home').addEventListener('click', () => show('home'));
       $('undo').addEventListener('click', async () => {
         try { await call('delete', { id: res.id }); toast('Reading deleted'); renderReadingStart(); } catch (e) { toast(e.message, 4000); }
@@ -455,11 +587,11 @@
   async function loadOverview() {
     try {
       const s = await call('summary', { days: 14 });
-      renderOverview(s.rows);
+      renderOverview(s.rows, s.notes || []);
     } catch (e) { errorBox($('overview-body'), e.message); }
   }
 
-  function renderOverview(rows) {
+  function renderOverview(rows, notes) {
     if (!rows.length) { $('overview-body').innerHTML = '<div class="error-box"><b>No data yet</b>Take a morning and an evening reading first.</div>'; return; }
     const full = rows.filter(r => r.total !== null);
     const avg = full.length ? full.reduce((a, r) => a + r.total, 0) / full.length : null;
@@ -472,11 +604,12 @@
       '<div class="tile"><div class="k">At night</div><div class="v">' + (nightShare === null ? '–' : Math.round(nightShare * 100) + '%') + '</div><div class="u">of 24 h use</div></div>' +
       '<div class="tile"><div class="k">Per guest</div><div class="v">' + (perGuest === null ? '–' : perGuest.toFixed(1)) + '</div><div class="u">kWh / 24 h</div></div></div>';
     const table = '<div class="panel"><table class="days"><tr><th>Date</th><th>Day</th><th>Night</th><th>24 h</th><th>Guests</th></tr>' +
-      rows.slice().reverse().map(r => '<tr><td>' + esc(r.label) + '</td><td>' + fmt(r.day) + '</td><td>' + fmt(r.night) + '</td><td>' + fmt(r.total) +
+      rows.slice().reverse().map(r => '<tr><td>' + esc(r.label) + (r.hasNotes ? '<span class="notemark">📝</span>' : '') + '</td><td>' + fmt(r.day) + '</td><td>' + fmt(r.night) + '</td><td>' + fmt(r.total) +
         '</td><td class="' + (r.guestsSource === 'carried' ? 'carried' : '') + '">' + (r.guests === null ? '–' : r.guests) + '</td></tr>').join('') +
-      '</table><p class="note">Day = morning → evening reading. Night = evening → next morning. Grey guests = carried over from an earlier day. – = reading missing.</p></div>';
+      '</table><p class="note">Day = morning → evening reading. Night = evening → next morning. Grey guests = carried over from an earlier day. – = reading missing. 📝 = note on that day.</p></div>';
+    const noteList = notes.length ? '<div class="section-title">Notes in this period</div>' + notes.map(n => noteHtml(n, false)).join('') : '';
     $('overview-body').innerHTML = tiles + '<div class="panel"><div class="legend"><span><i style="background:var(--day)"></i>Day</span><span><i style="background:var(--night)"></i>Night</span></div>' +
-      chartSvg(rows) + '</div>' + table;
+      chartSvg(rows) + '</div>' + table + noteList;
     bindChartTips(rows);
   }
 
@@ -540,6 +673,63 @@
     });
     document.addEventListener('click', () => (tip.style.display = 'none'));
   }
+
+  // ---------- notes ----------
+  let noteCats = ['AC', 'Fridge/freezer', 'Geyser', 'Pool pump', 'Guests', 'Meter', 'Other'];
+  let noteCat = 'Other';
+
+  function noteHtml(n, withDelete) {
+    return '<div class="note-item"><div class="meta">' + esc(n.label) + (n.time ? ' · ' + esc(n.time) : '') + ' · ' + esc(n.by) + '</div>' +
+      '<div class="txt"><span class="cat">' + esc(n.category) + '</span>' + esc(n.text) + '</div>' +
+      (withDelete ? '<button class="del" data-del="' + n.id + '" aria-label="Delete note">×</button>' : '') + '</div>';
+  }
+
+  async function loadNotes() {
+    try {
+      const r = await call('notes', { days: 120 });
+      if (r.categories) noteCats = r.categories;
+      if (!r.notes.length) { $('notes-body').innerHTML = '<p class="note center" style="margin-top:20px">No notes yet.</p>'; return; }
+      let html = '', lastDay = '';
+      r.notes.forEach(n => {
+        if (n.date !== lastDay) { html += '<div class="day-heading">' + esc(n.label) + '</div>'; lastDay = n.date; }
+        html += noteHtml(Object.assign({}, n, { label: '' }), true).replace('<div class="meta"> · ', '<div class="meta">');
+      });
+      $('notes-body').innerHTML = html;
+      document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteNote(Number(b.dataset.del))));
+    } catch (e) { errorBox($('notes-body'), e.message); }
+  }
+
+  function deleteNote(id) {
+    const go = async ok => {
+      if (!ok) return;
+      try { await call('note_delete', { id: id }); toast('Note deleted'); loadNotes(); } catch (e) { toast(e.message, 4000); }
+    };
+    if (tg && tg.showConfirm) tg.showConfirm('Delete this note?', go); else go(window.confirm('Delete this note?'));
+  }
+
+  function openNoteSheet() {
+    const now = localParts(Date.now());
+    $('n-date').value = now.date; $('n-date').max = now.date; $('n-time').value = '';
+    $('n-text').value = ''; noteCat = 'Other';
+    $('n-cats').innerHTML = noteCats.map(c => '<button data-c="' + esc(c) + '"' + (c === noteCat ? ' class="on"' : '') + '>' + esc(c) + '</button>').join('');
+    document.querySelectorAll('#n-cats button').forEach(b => b.addEventListener('click', () => {
+      tap(); noteCat = b.dataset.c; document.querySelectorAll('#n-cats button').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('nsheet-bg').style.display = 'block'; requestAnimationFrame(() => $('nsheet').classList.add('open'));
+  }
+  function closeNoteSheet() { $('nsheet').classList.remove('open'); setTimeout(() => ($('nsheet-bg').style.display = 'none'), 250); }
+  $('btn-add-note').addEventListener('click', () => { tap(); openNoteSheet(); });
+  $('nsheet-bg').addEventListener('click', closeNoteSheet);
+  $('n-save').addEventListener('click', async () => {
+    const text = $('n-text').value.trim();
+    if (!text) { toast('Write what changed'); return; }
+    const b = $('n-save'); b.disabled = true;
+    try {
+      await call('note_add', { date: $('n-date').value, time: $('n-time').value, category: noteCat, text: text });
+      haptic('success'); closeNoteSheet(); toast('Note saved'); loadNotes();
+    } catch (e) { haptic('error'); toast(e.message, 4000); }
+    b.disabled = false;
+  });
 
   // ---------- export ----------
   $('btn-excel').addEventListener('click', async () => {
